@@ -1,0 +1,5 @@
+#!/bin/bash
+# 卸载前：停止服务，不删除用户录音与元数据
+set -u
+"${TRIM_APPDEST}/cmd/main" stop >/dev/null 2>&1 || true
+exit 0

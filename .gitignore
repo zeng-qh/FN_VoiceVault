@@ -1,0 +1,10 @@
+# 本地运行与构建产物
+.local-data/
+dist/
+*.fpk
+__pycache__/
+*.py[cod]
+*.log
+.DS_Store
+.vscode/
+.idea/

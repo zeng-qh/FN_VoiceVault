@@ -1,0 +1,5 @@
+#!/bin/bash
+# 升级前：停止服务，保留数据库与录音文件
+set -u
+"${TRIM_APPDEST}/cmd/main" stop >/dev/null 2>&1 || true
+exit 0

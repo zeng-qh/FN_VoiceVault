@@ -1,0 +1,8 @@
+#!/bin/bash
+# 配置变更后：重新启动服务；失败时向用户展示可读错误
+set -u
+if ! "${TRIM_APPDEST}/cmd/main" start; then
+  cat "${TRIM_TEMP_LOGFILE:-}" >/dev/null 2>&1 || true
+  exit 1
+fi
+exit 0

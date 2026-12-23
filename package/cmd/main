@@ -1,0 +1,125 @@
+#!/bin/bash
+# 飞牛录音 VoiceVault 生命周期控制脚本（start / stop / status）
+set -u
+
+export PATH="/var/apps/python312/target/bin:$PATH"
+
+APP_NAME="voicevault"
+LOG_FILE="${TRIM_PKGVAR}/app.log"
+PID_FILE="${TRIM_PKGVAR}/app.pid"
+SOCKET_PATH="${TRIM_APPDEST}/app.sock"
+GATEWAY_PREFIX="/app/${APP_NAME}"
+SERVER_DIR="${TRIM_APPDEST}/app/server"
+
+# 数据目录：优先使用 config/resource 声明的共享目录，其次使用应用持久化目录
+DATA_DIR="${TRIM_DATA_SHARE_PATHS%%:*}"
+if [ -z "${DATA_DIR}" ]; then
+  DATA_DIR="${TRIM_PKGVAR}/vault"
+fi
+
+log_msg() {
+  echo "$(date '+%Y-%m-%d %H:%M:%S') - $1" >> "${LOG_FILE}" 2>/dev/null || true
+}
+
+fail() {
+  echo "$1" > "${TRIM_TEMP_LOGFILE:-/dev/stderr}"
+  log_msg "ERROR: $1"
+  exit 1
+}
+
+check_process() {
+  kill -0 "$1" 2>/dev/null
+}
+
+status_app() {
+  if [ -f "${PID_FILE}" ]; then
+    local pid
+    pid="$(head -n 1 "${PID_FILE}" | tr -d '[:space:]')"
+    if [ -n "${pid}" ] && check_process "${pid}"; then
+      return 0
+    fi
+    rm -f "${PID_FILE}"
+  fi
+  return 1
+}
+
+start_app() {
+  if status_app; then
+    return 0
+  fi
+
+  command -v python3 >/dev/null 2>&1 || fail "缺少 Python 3.12 运行时，请确认已安装 python312 依赖应用。"
+  mkdir -p "${DATA_DIR}" "${TRIM_PKGVAR}" || fail "无法创建数据目录，请检查存储空间权限。"
+  rm -f "${SOCKET_PATH}"
+
+  log_msg "Starting ${APP_NAME} (python=$(python3 -V 2>&1), data=${DATA_DIR})"
+  cd "${SERVER_DIR}" || fail "找不到应用服务目录：${SERVER_DIR}"
+
+  VAULT_DATA_DIR="${DATA_DIR}" \
+  GATEWAY_PREFIX="${GATEWAY_PREFIX}" \
+  SOCKET_PATH="${SOCKET_PATH}" \
+  VAULT_HOST_APP=1 \
+    python3 -u server.py >> "${LOG_FILE}" 2>&1 &
+  local pid=$!
+  echo "${pid}" > "${PID_FILE}"
+
+  # 必须确认服务真正就绪（socket 已创建且进程存活），不能只凭后台进程已创建就返回成功
+  local i=0
+  while [ "${i}" -lt 20 ]; do
+    if ! check_process "${pid}"; then
+      rm -f "${PID_FILE}"
+      fail "服务启动后异常退出，请查看 ${LOG_FILE} 中的错误详情。"
+    fi
+    if [ -S "${SOCKET_PATH}" ]; then
+      log_msg "Started ${APP_NAME}, pid=${pid}, socket=${SOCKET_PATH}"
+      return 0
+    fi
+    sleep 0.5
+    i=$((i + 1))
+  done
+
+  kill -TERM "${pid}" 2>/dev/null || true
+  rm -f "${PID_FILE}" "${SOCKET_PATH}"
+  fail "服务启动超时，未在 10 秒内创建网关 Socket，请查看 ${LOG_FILE}。"
+}
+
+stop_app() {
+  log_msg "Stopping ${APP_NAME}..."
+  if [ -f "${PID_FILE}" ]; then
+    local pid
+    pid="$(head -n 1 "${PID_FILE}" | tr -d '[:space:]')"
+    if [ -n "${pid}" ] && check_process "${pid}"; then
+      kill -TERM "${pid}" 2>>"${LOG_FILE}" || true
+      local count=0
+      while check_process "${pid}" && [ "${count}" -lt 10 ]; do
+        sleep 1
+        count=$((count + 1))
+      done
+      if check_process "${pid}"; then
+        kill -KILL "${pid}" 2>>"${LOG_FILE}" || true
+      fi
+    fi
+    rm -f "${PID_FILE}"
+  fi
+  rm -f "${SOCKET_PATH}"
+  log_msg "Stopped ${APP_NAME}"
+}
+
+case "$1" in
+  start)
+    start_app
+    ;;
+  stop)
+    stop_app
+    ;;
+  status)
+    if status_app; then
+      exit 0
+    fi
+    exit 3
+    ;;
+  *)
+    echo "Usage: $0 {start|stop|status}" > "${TRIM_TEMP_LOGFILE:-/dev/stderr}"
+    exit 1
+    ;;
+esac

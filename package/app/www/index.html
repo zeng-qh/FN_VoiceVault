@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#2563eb" />
+  <title>飞牛录音 VoiceVault</title>
+  <link rel="icon" href="/app/voicevault/ui-icon.svg" />
+  <link rel="stylesheet" href="/app/voicevault/style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand" id="brand" title="回到录音列表">
+      <span class="brand-icon">🎙️</span>
+      <div class="brand-text">
+        <strong>飞牛录音</strong>
+        <small>VoiceVault · fnOS</small>
+      </div>
+    </div>
+
+    <div class="search-wrap">
+      <span class="search-icon">🔍</span>
+      <input id="search" type="search" placeholder="搜索文件名 / 标题 / 备注 / 文字稿…" autocomplete="off" />
+    </div>
+
+    <div class="toolbar">
+      <select id="monthFilter" title="按月份筛选"><option value="">全部月份</option></select>
+      <select id="categoryFilter" title="按来源筛选"><option value="">全部来源</option></select>
+      <button class="btn" id="btnRefresh" title="刷新目录与录音">↻ 刷新</button>
+      <button class="btn primary" id="btnUpload">⬆ 上传</button>
+      <button class="btn" id="btnAccess">📁 授权目录</button>
+      <button class="btn" id="btnSettings">⚙ 设置</button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <aside class="sidebar">
+      <section class="panel">
+        <h3>📊 全库统计</h3>
+        <div class="stats" id="stats">
+          <div class="stat"><b id="statCount">-</b><span>录音</span></div>
+          <div class="stat"><b id="statTranscribed">-</b><span>已转写</span></div>
+          <div class="stat"><b id="statDuration">-</b><span>总时长</span></div>
+          <div class="stat"><b id="statBytes">-</b><span>占用</span></div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head">
+          <h3>🔐 授权目录</h3>
+          <button class="link-btn" id="btnRefreshAuth">同步状态</button>
+        </div>
+        <div id="rootList" class="root-list">
+          <p class="muted">加载中…</p>
+        </div>
+        <div class="root-actions">
+          <button class="btn small" id="btnPickUser">＋ 授权我的目录</button>
+          <button class="btn small" id="btnPickShared" title="仅管理员可用">＋ 管理员共享授权</button>
+        </div>
+        <p class="hint" id="hostHint">授权后，应用可直接扫描目录里的录音；访问仍受当前用户权限约束。</p>
+      </section>
+
+      <section class="panel">
+        <h3>🧭 宿主集成</h3>
+        <div class="host-info" id="hostInfo">检测运行环境…</div>
+        <div class="root-actions">
+          <button class="btn small" id="btnOpenSettings">应用设置</button>
+          <button class="btn small" id="btnOpenFM">打开文件管理器</button>
+        </div>
+      </section>
+    </aside>
+
+    <section class="content">
+      <div class="content-head">
+        <h2>录音时间线 <span class="badge" id="listCount">0</span></h2>
+        <div class="head-actions">
+          <label class="checkbox-label" id="autoAssignLabel" hidden>
+            <input type="checkbox" id="autoAssign" /> 自动归类来源
+          </label>
+        </div>
+      </div>
+      <div id="warnings" class="warnings" hidden></div>
+      <div id="timeline" class="timeline">
+        <div class="empty-state">正在加载录音…</div>
+      </div>
+    </section>
+  </main>
+
+  <!-- 详情抽屉 -->
+  <div class="drawer-mask" id="drawerMask" hidden></div>
+  <aside class="drawer" id="drawer" hidden>
+    <div class="drawer-head">
+      <div>
+        <small id="detailDate" class="muted"></small>
+        <h2 id="detailTitle">录音详情</h2>
+      </div>
+      <button class="icon-btn" id="btnCloseDrawer" title="关闭">✕</button>
+    </div>
+    <div class="drawer-body" id="detailBody">
+      <div class="detail-player">
+        <audio id="audio" controls preload="metadata"></audio>
+        <div class="detail-file">
+          <span id="detailPath" class="path"></span>
+          <div class="detail-ops">
+            <button class="btn small" id="btnHostOpen">系统打开</button>
+            <button class="btn small" id="btnHostDetails">文件详情</button>
+            <button class="btn small" id="btnHostFM">定位目录</button>
+          </div>
+        </div>
+      </div>
+      <div class="detail-grid">
+        <div class="detail-col">
+          <h4>元数据</h4>
+          <label>标题<input id="editTitle" type="text" placeholder="录音标题" /></label>
+          <label>备注<textarea id="editNotes" rows="3" placeholder="参会人、主题、关键词…"></textarea></label>
+          <label>来源分类
+            <select id="editCategory">
+              <option value="">未分类</option>
+              <option value="微信录音">微信录音</option>
+              <option value="电话号码">电话号码</option>
+              <option value="会议">会议</option>
+              <option value="备忘">备忘</option>
+            </select>
+          </label>
+          <div class="meta-actions">
+            <button class="btn primary small" id="btnSaveMeta">保存修改</button>
+            <button class="btn small" id="btnTranscribe">立即转写</button>
+            <button class="btn small danger" id="btnDelete">删除录音</button>
+          </div>
+          <div class="file-meta" id="fileMeta"></div>
+        </div>
+        <div class="detail-col">
+          <div class="transcript-head">
+            <h4>文字稿 <span class="badge" id="transcriptStatus">未转写</span></h4>
+            <div>
+              <button class="btn small" id="btnCopyTranscript">复制</button>
+              <button class="btn small" id="btnExportTxt">TXT</button>
+              <button class="btn small" id="btnExportSrt">SRT</button>
+            </div>
+          </div>
+          <div id="transcript" class="transcript"><p class="muted">暂无文字稿。可在设置中启用本地语音转文字（需部署 ASR 边车）。</p></div>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- 上传弹窗 -->
+  <div class="modal-mask" id="uploadModal" hidden>
+    <div class="modal">
+      <div class="modal-head">
+        <h3>⬆ 上传录音</h3>
+        <button class="icon-btn" id="btnCloseUpload">✕</button>
+      </div>
+      <div class="dropzone" id="dropzone">
+        <div class="dropzone-icon">📤</div>
+        <p>拖拽音频文件到此处，或点击选择</p>
+        <small>支持 m4a / mp3 / wav / amr / aac / ogg / flac / opus / webm / 3gp · 分片断点续传 · SHA-256 秒传去重</small>
+        <input type="file" id="fileInput" multiple hidden accept=".m4a,.mp3,.wav,.amr,.aac,.ogg,.oga,.flac,.opus,.webm,.3gp,.mp4,.wma,.aiff,audio/*" />
+      </div>
+      <div class="upload-queue" id="uploadQueue"></div>
+      <div class="modal-foot">
+        <label class="checkbox-label"><input type="checkbox" id="autoAssignInUpload" /> 按文件名自动归类来源</label>
+        <button class="btn" id="btnClearDone">清除已完成</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 设置弹窗 -->
+  <div class="modal-mask" id="settingsModal" hidden>
+    <div class="modal">
+      <div class="modal-head">
+        <h3>⚙ 设置</h3>
+        <button class="icon-btn" id="btnCloseSettings">✕</button>
+      </div>
+      <div class="settings-body">
+        <label class="switch-row">
+          <span><b>启用语音转文字</b><small>本地 faster-whisper 边车，文本不出 NAS</small></span>
+          <input type="checkbox" id="setAsrEnabled" />
+        </label>
+        <label class="switch-row">
+          <span><b>上传后自动转写</b><small>新录音自动进入转写队列</small></span>
+          <input type="checkbox" id="setAutoTranscribe" />
+        </label>
+        <label>ASR 边车地址<input id="setAsrEndpoint" type="text" placeholder="http://localhost:8000" /></label>
+        <label>模型规模
+          <select id="setAsrModel">
+            <option value="tiny">tiny（2GB 设备推荐）</option>
+            <option value="base">base</option>
+            <option value="small">small（4GB 推荐）</option>
+            <option value="medium">medium</option>
+          </select>
+        </label>
+        <label class="switch-row">
+          <span><b>说话人分段</b><small>需要边车已加载声纹聚类模型</small></span>
+          <input type="checkbox" id="setAsrDiarize" />
+        </label>
+        <label>每页条数<input id="setPageSize" type="number" min="10" max="200" /></label>
+        <div class="divider"></div>
+        <div class="host-info" id="settingsHostInfo"></div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn primary" id="btnSaveSettings">保存设置</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 底部播放条 -->
+  <div class="mini-player" id="miniPlayer" hidden>
+    <button class="icon-btn" id="btnMiniToggle">⏸</button>
+    <div class="mini-info">
+      <strong id="miniTitle"></strong>
+      <input type="range" id="miniSeek" min="0" max="100" value="0" />
+    </div>
+    <span id="miniTime" class="muted">0:00 / 0:00</span>
+    <button class="icon-btn" id="btnMiniClose">✕</button>
+  </div>
+
+  <div class="toast" id="toast" hidden></div>
+  <script type="module" src="/app/voicevault/app.js"></script>
+</body>
+</html>

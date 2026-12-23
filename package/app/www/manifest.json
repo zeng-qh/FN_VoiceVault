@@ -1,0 +1,11 @@
+{
+  "name": "飞牛录音 VoiceVault",
+  "short_name": "飞牛录音",
+  "start_url": "/app/voicevault/",
+  "display": "standalone",
+  "background_color": "#f3f6fb",
+  "theme_color": "#2563eb",
+  "icons": [
+    { "src": "/app/voicevault/ui-icon.svg", "sizes": "any", "type": "image/svg+xml" }
+  ]
+}

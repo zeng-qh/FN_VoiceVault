@@ -1,0 +1,21 @@
+{
+  ".url": {
+    "voicevault.main": {
+      "title": "飞牛录音 VoiceVault",
+      "icon": "images/icon_{0}.png",
+      "type": "iframe",
+      "protocol": "",
+      "gatewayPrefix": "/app/voicevault",
+      "gatewaySocket": "app.sock",
+      "url": "/app/voicevault",
+      "allUsers": true,
+      "feature": {
+        "app": {
+          "navigationStyle": "custom",
+          "backgroundColor": "auto",
+          "hideCopyLink": true
+        }
+      }
+    }
+  }
+}

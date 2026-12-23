@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>授权完成 · 飞牛录音</title>
+  <link rel="stylesheet" href="/app/voicevault/style.css" />
+  <style>
+    body { display: grid; place-items: center; min-height: 100vh; margin: 0; }
+    .card { max-width: 460px; width: calc(100% - 32px); text-align: center; }
+    .icon { font-size: 44px; }
+    .path { text-align: left; background: var(--bg-soft); padding: 10px; border-radius: 8px; margin-top: 12px; }
+  </style>
+</head>
+<body>
+  <div class="card panel">
+    <div class="icon" id="icon">⏳</div>
+    <h2 id="title">正在处理授权结果…</h2>
+    <p class="muted" id="msg"></p>
+    <div class="path" id="paths" hidden></div>
+    <div class="root-actions" style="justify-content:center">
+      <button class="btn primary" id="btnBack">返回飞牛录音并刷新</button>
+    </div>
+  </div>
+  <script type="module">
+    import { TrimApp } from '/app/voicevault/vendor/trim-app.js';
+
+    const sdk = new TrimApp({ appName: 'voicevault' });
+    let result;
+    try {
+      result = sdk.parseAppAuthCallback(window.location.href);
+    } catch (e) {
+      result = { status: 'error', error: e.message || 'parse_error' };
+    }
+
+    let saved = null;
+    try { saved = sessionStorage.getItem('vv_auth_state'); } catch {}
+    const stateOk = !saved || !result.state || String(result.state) === saved;
+
+    if (!stateOk) {
+      result = { status: 'error', error: 'state_mismatch' };
+    }
+
+    const icon = document.getElementById('icon');
+    const title = document.getElementById('title');
+    const msg = document.getElementById('msg');
+    const paths = document.getElementById('paths');
+
+    if (result.status === 'success') {
+      icon.textContent = '✅';
+      title.textContent = '目录授权成功';
+      msg.textContent = '即将返回应用并同步授权目录…';
+      if (result.path?.length) {
+        paths.hidden = false;
+        paths.innerHTML = result.path.map((p) => `<div>${p.replace(/[&<>]/g, '')}</div>`).join('');
+      }
+    } else if (result.status === 'cancel') {
+      icon.textContent = '⚪';
+      title.textContent = '已取消授权';
+      msg.textContent = '没有做任何更改。';
+    } else {
+      icon.textContent = '⚠️';
+      title.textContent = '授权未完成';
+      msg.textContent = result.error === 'access_denied'
+        ? '仅管理员可进行应用共享授权，请联系管理员，或改用「授权我的目录」。'
+        : (result.error || '未识别的授权结果');
+    }
+
+    // 同源 postMessage 通知原应用页面刷新授权状态
+    try {
+      if (window.opener && !window.opener.closed) {
+        window.opener.postMessage({ type: 'voicevault:auth-result', result }, window.location.origin);
+        setTimeout(() => window.close(), 1200);
+      }
+    } catch {}
+
+    document.getElementById('btnBack').addEventListener('click', () => {
+      window.location.href = '/app/voicevault/';
+    });
+  </script>
+</body>
+</html>

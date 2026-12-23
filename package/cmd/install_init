@@ -1,0 +1,11 @@
+#!/bin/bash
+# 安装前初始化：仅准备目录，不触碰已有用户数据
+set -u
+if [ -n "${TRIM_PKGVAR:-}" ]; then
+  mkdir -p "${TRIM_PKGVAR}" || exit 1
+fi
+DATA_DIR="${TRIM_DATA_SHARE_PATHS%%:*}"
+if [ -n "${DATA_DIR}" ]; then
+  mkdir -p "${DATA_DIR}/chunks" || exit 1
+fi
+exit 0

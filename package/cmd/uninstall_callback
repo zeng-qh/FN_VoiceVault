@@ -1,0 +1,6 @@
+#!/bin/bash
+# 卸载后：清理运行临时文件，用户录音与文字稿保留在授权目录中
+set -u
+rm -f "${TRIM_APPDEST}/app.sock" 2>/dev/null || true
+rm -f "${TRIM_PKGVAR:-/dev/null}/app.pid" 2>/dev/null || true
+exit 0

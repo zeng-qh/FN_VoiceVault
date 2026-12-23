@@ -1,0 +1,32 @@
+name: Build & Check fnOS Package
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Backend smoke tests
+        run: python3 tests/test_api.py
+
+      - name: Install fnpack
+        run: |
+          curl -fsSL https://static2.fnnas.com/fnpack/fnpack-1.3.4-linux-amd64 -o /tmp/fnpack
+          chmod +x /tmp/fnpack
+          /tmp/fnpack --help
+
+      - name: Build fpk (debug unsigned)
+        run: |
+          cd package
+          /tmp/fnpack build --nosign
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: voicevault-fpk
+          path: '**/*.fpk'
+          if-no-files-found: error

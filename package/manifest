@@ -1,0 +1,17 @@
+appname               = voicevault
+version               = 1.0.0
+display_name          = 飞牛录音 VoiceVault
+desc                  = 把录音保存到私有 fnOS：支持授权目录扫描、网页分片上传、本地播放搜索与可选语音转文字，数据不出你的 NAS。
+maintainer            = zeng-qh
+maintainer_url        = https://github.com/zeng-qh/FN_VoiceVault
+source                = thirdparty
+platform              = all
+desktop_uidir         = ui
+desktop_applaunchname = voicevault.main
+install_dep_apps      = python312
+os_min_version        = 1.2.0401
+ctl_stop              = true
+checkport             = false
+micro_app             = true
+disable_authorization_path = false
+changelog             = 首个 fnOS 原生版本：接入开放 API 授权目录、按用户 ACL 校验、语义化路径展示、宿主主题语言跟随、网页分片断点续传与可选本地 ASR 转写。
